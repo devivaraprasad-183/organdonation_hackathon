@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medisphere — Organ Donor Listings</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <!-- <link rel="stylesheet" href="organdonation.css"> -->
+  <style>
+    :root{
+  --primary: #1976d2;
+  --secondary: #43a047;
+  --background: #f5f7fa;
+  --text: #222;
+  --accent: #ffb300;
+  --card: #fbfbfb;
+  --bg: var(--background);
+  --muted: #6b6b6b;
+}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--text);background:var(--bg)}
+    .wrap{max-width:1150px;margin:26px auto;padding:18px}
+
+    header{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:8px;background:var(--primary);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:18px}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    input.search{padding:10px 12px;border-radius:8px;border:1px solid #e6e6e6;width:360px}
+    select,button{padding:9px 12px;border-radius:8px;border:1px solid #e6e6e6;background:#fff}
+
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:18px;margin-top:18px}
+    .sidebar{border:1px solid #eee;padding:14px;border-radius:10px;background:var(--card)}
+    .filter-group{margin-bottom:16px}
+    .filter-group h4{margin-bottom:8px;font-size:13px}
+    .filter-group label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+
+    .results{padding:6px}
+    .summary{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+
+    .card{display:flex;gap:12px;padding:12px;border-radius:10px;border:1px solid #eee;background:#fff}
+    .thumb{width:110px;height:110px;border-radius:8px;background:linear-gradient(180deg,#f8f8f8,#efefef);
+      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#444}
+    .meta{flex:1}
+    .meta h3{margin:0;font-size:15px}
+    .muted{color:var(--muted);font-size:13px}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .badge{padding:6px 8px;border-radius:999px;border:1px solid #eee;font-size:12px;background:#fafafa}
+  .blood{background:var(--primary);color:#fff;border:none;padding:6px 10px;border-radius:8px;font-weight:700}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .btn{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#222;border-color:var(--accent)}
+
+    .empty{padding:40px;border:2px dashed #eee;border-radius:10px;text-align:center;color:var(--muted)}
+
+    @media (max-width:900px){.layout{grid-template-columns:1fr}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>Medisphere — Organ Donors</h1>
+          <div class="muted">Browse organ donors, filter, and request</div>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="search" class="search" placeholder="Search by name, city, or organ..." oninput="render()" />
+        <select id="sort" onchange="render()">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="ageAsc">Age: Low → High</option>
+          <option value="ageDesc">Age: High → Low</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="filter-group">
+          <h4>Filter by Blood Type</h4>
+          <label><input type="checkbox" value="A+" onchange="render()"> A+</label>
+          <label><input type="checkbox" value="A-" onchange="render()"> A-</label>
+          <label><input type="checkbox" value="B+" onchange="render()"> B+</label>
+          <label><input type="checkbox" value="B-" onchange="render()"> B-</label>
+          <label><input type="checkbox" value="AB+" onchange="render()"> AB+</label>
+          <label><input type="checkbox" value="AB-" onchange="render()"> AB-</label>
+          <label><input type="checkbox" value="O+" onchange="render()"> O+</label>
+          <label><input type="checkbox" value="O-" onchange="render()"> O-</label>
+        </div>
+        <div class="filter-group">
+          <h4>Donor Type</h4>
+          <label><input type="checkbox" value="Living" onchange="render()"> Living</label>
+          <label><input type="checkbox" value="Deceased" onchange="render()"> After Death</label>
+        </div>
+        <div class="filter-group">
+          <h4>Availability</h4>
+          <label><input type="checkbox" id="available" onchange="render()"> Available Now</label>
+        </div>
+      </aside>
+
+      <main>
+        <div class="results">
+          <div class="summary">
+            <div id="count" class="muted">0 donors found</div>
+            <div class="muted">Sample demo listing</div>
+          </div>
+          <div id="listWrap" class="grid"></div>
+          <div id="empty" class="empty" style="display:none">No donors found.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>const donors = [
+      {id:1,name:'Rahul Mehra',age:28,blood:'A+',organ:'Kidney',type:'Living',city:'Mumbai',available:true,medical:'Healthy, non-smoker, no chronic illness.'},
+      {id:2,name:'Anita Kapoor',age:45,blood:'O-',organ:'Liver',type:'Deceased',city:'Delhi',available:false,medical:'History of hypertension, otherwise stable.'},
+      {id:3,name:'Vikram Singh',age:34,blood:'B+',organ:'Heart',type:'Living',city:'Bengaluru',available:true,medical:'Type 2 diabetes, well-managed.'},
+      {id:4,name:'Priya Nair',age:30,blood:'AB+',organ:'Eyes',type:'Deceased',city:'Kochi',available:true,medical:'Recovered from COVID recently.'},
+      {id:5,name:'Aman Patel',age:52,blood:'O+',organ:'Lungs',type:'Living',city:'Ahmedabad',available:false,medical:'Cancer survivor, under medical review.'},
+      {id:6,name:'Sana Ali',age:22,blood:'A-',organ:'Kidney',type:'Living',city:'Lucknow',available:true,medical:'Mild asthma, otherwise healthy.'},
+      {id:7,name:'Dev Reddy',age:60,blood:'B-',organ:'Liver',type:'Deceased',city:'Hyderabad',available:true,medical:'Chronic kidney disease; other organs eligible.'}
+    ];
+
+    function getFilters(){
+      const selectedBlood = Array.from(document.querySelectorAll('.sidebar input[type=checkbox]:checked'))
+        .map(cb=>cb.value);
+      const available = document.getElementById('available').checked;
+      const q = document.getElementById('search').value.toLowerCase();
+      const sort = document.getElementById('sort').value;
+      return {selectedBlood,available,q,sort};
+    }
+
+    function render(){
+      const {selectedBlood,available,q,sort} = getFilters();
+      let out = donors.filter(d=>{
+        if(selectedBlood.length && !selectedBlood.includes(d.blood) && !selectedBlood.includes(d.type)) return false;
+        if(available && !d.available) return false;
+        if(q && !(d.name.toLowerCase().includes(q) || d.city.toLowerCase().includes(q) || d.organ.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      if(sort==='ageAsc') out.sort((a,b)=>a.age-b.age);
+      if(sort==='ageDesc') out.sort((a,b)=>b.age-a.age);
+
+      const wrap = document.getElementById('listWrap');
+      wrap.innerHTML = '';
+      if(out.length===0){document.getElementById('empty').style.display='block';}
+      else{document.getElementById('empty').style.display='none';}
+
+      out.forEach(d=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="thumb">${d.organ}</div>
+          <div class="meta">
+            <h3>${d.name} <span class="muted">• ${d.city}</span></h3>
+            <div class="muted">Age: ${d.age} • Donor: ${d.type}</div>
+            <div class="tags">
+              <div class="blood">${d.blood}</div>
+              <div class="badge">${d.organ}</div>
+              <div class="badge">${d.available ? 'Available' : 'Not Available'}</div>
+            </div>
+            <div class="muted" style="margin-top:8px">${d.medical}</div>
+            <div class="actions">
+              <button class="btn">View Profile</button>
+              <button class="btn primary">Contact</button>
+            </div>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      document.getElementById('count').textContent = out.length + ' donors found';
+    }
+    render();</script>
+</body>
+</html>

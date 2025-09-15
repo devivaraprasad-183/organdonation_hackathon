@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medisphere — Donor Listing</title>
+  <!-- <link rel="stylesheet" href="Donorlisting.css"> -->
+  <link rel="js" href="Donorlisting.js">
+  <link rel="icon" type="image/ico" href="logo.png">
+  <style>
+    /* Monochrome, minimalistic — Amazon-like product listing vibes */
+    :root{--bg:#f5f7fa;--muted:#6b6b6b;--text:#222;--accent:#1976d2;--card:#fff;--primary:#1976d2;--gold:#ffb300}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--text);background:var(--bg);margin:0}
+    .wrap{max-width:1150px;margin:26px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:18px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+    input.search{padding:10px 12px;border-radius:8px;border:1px solid #e6e6e6;width:360px}
+    select,button{padding:9px 12px;border-radius:8px;border:1px solid #e6e6e6;background:#fff}
+
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:18px;margin-top:18px}
+    .sidebar{border:1px solid #eee;padding:14px;border-radius:10px;background:var(--card)}
+    .filter-group{margin-bottom:12px}
+    .filter-group h4{margin:0 0 8px;font-size:13px}
+    .blood-list label{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;border:1px solid transparent}
+    .blood-list input{transform:scale(1.05)}
+
+    .results{padding:6px}
+    .summary{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+
+    .card{display:flex;gap:12px;padding:12px;border-radius:10px;border:1px solid #e3f2fd;background:var(--card);align-items:flex-start}
+    .thumb{width:110px;height:110px;border-radius:8px;background:linear-gradient(180deg,#e3f2fd,#f5f7fa);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .meta{flex:1}
+    .meta h3{margin:0;font-size:15px}
+    .muted{color:var(--muted);font-size:13px}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .badge{padding:6px 8px;border-radius:999px;border:1px solid #e3f2fd;font-size:12px;background:#e3f2fd;color:var(--primary)}
+    .blood-badge{background:var(--primary);color:#fff;padding:6px 10px;border-radius:8px;font-weight:700}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .btn{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .btn.primary{background:var(--gold);color:#222;border-color:var(--gold)}
+
+    .empty{padding:40px;border:2px dashed #eee;border-radius:10px;text-align:center;color:var(--muted)}
+
+    /* compact list view */
+    .list-view .grid{grid-template-columns:1fr}
+    .list-view .card{align-items:center}
+
+    @media (max-width:900px){.layout{grid-template-columns:1fr}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>Medisphere — Donor Listings</h1>
+          <div class="muted">Browse donors by blood type, filter, and contact</div>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="search" class="search" placeholder="Search by name, city, or condition..." oninput="render()" />
+        <select id="sort" onchange="render()">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="ageAsc">Age: Low → High</option>
+          <option value="ageDesc">Age: High → Low</option>
+        </select>
+        <button onclick="toggleView()" id="viewToggle">Toggle View</button>
+      </div>
+    </header>
+
+    <div class="layout" id="layout">
+      <aside class="sidebar">
+        <div class="filter-group">
+          <h4>Filter by Blood Type</h4>
+          <div class="blood-list" id="bloodFilters">
+            <!-- populated by JS -->
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Quick Filters</h4>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="availableNow" onchange="render()"/> Available Now</label>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="livingDonor" onchange="render()"/> Living Donor</label>
+        </div>
+        <div class="filter-group">
+          <h4>Export</h4>
+          <button class="btn" onclick="exportCSV()">Export CSV</button>
+        </div>
+      </aside>
+
+      <main>
+        <div class="results">
+          <div class="summary">
+            <div id="count" class="muted">0 donors found</div>
+            <div class="muted">Sample listing — no real personal data included</div>
+          </div>
+
+          <div id="listWrap" class="grid"></div>
+          <div id="empty" class="empty" style="display:none">No donors match your filters.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    
+    // Sample dummy data — replace with real backend data in production
+    const donors = [
+      {id:1,name:'Rahul Mehra',age:28,blood:'A+',city:'Mumbai',type:'Living',available:true,medical:'No chronic illness. Non-smoker. Previous surgery: None'},
+      {id:2,name:'Anita Kapoor',age:45,blood:'O-',city:'Delhi',type:'After Death',available:false,medical:'History of hypertension controlled with medication'},
+      {id:3,name:'Vikram Singh',age:34,blood:'B+',city:'Bengaluru',type:'Living',available:true,medical:'Diabetes (Type 2) — well-managed; no liver/kidney disease'},
+      {id:4,name:'Priya Nair',age:30,blood:'AB+',city:'Kochi',type:'After Death',available:true,medical:'No major conditions; recent COVID recovered'},
+      {id:5,name:'Aman Patel',age:52,blood:'O+',city:'Ahmedabad',type:'Living',available:false,medical:'Past cancer (treated 2018) — requires review'},
+      {id:6,name:'Sana Ali',age:22,blood:'A-',city:'Lucknow',type:'Living',available:true,medical:'Healthy; mild asthma; non-smoker'},
+      {id:7,name:'Dev Reddy',age:60,blood:'B-',city:'Hyderabad',type:'After Death',available:true,medical:'Chronic kidney disease — not eligible for kidney donation but other tissues possible'}
+    ];
+
+    const bloodTypes = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+    let listView = false;
+
+    function init(){
+      const bf = document.getElementById('bloodFilters');
+      bloodTypes.forEach(bt=>{
+        const id = 'bt-'+bt.replace('+','plus').replace('-','minus');
+        const wrapper = document.createElement('label');
+        wrapper.innerHTML = `<input type=checkbox id=${id} value='${bt}' onchange="render()" /> ${bt}`;
+        bf.appendChild(wrapper);
+      });
+      render();
+    }
+
+    function getFilters(){
+      const selected = Array.from(document.querySelectorAll('#bloodFilters input:checked')).map(i=>i.value);
+      const available = document.getElementById('availableNow').checked;
+      const living = document.getElementById('livingDonor').checked;
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const sort = document.getElementById('sort').value;
+      return {selected,available,living,q,sort};
+    }
+
+    function render(){
+      const {selected,available,living,q,sort} = getFilters();
+      let out = donors.filter(d=>{
+        if(selected.length && !selected.includes(d.blood)) return false;
+        if(available && !d.available) return false;
+        if(living && d.type !== 'Living') return false;
+        if(q){
+          const hay = (d.name+' '+d.city+' '+d.medical).toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if(sort==='ageAsc') out.sort((a,b)=>a.age-b.age);
+      else if(sort==='ageDesc') out.sort((a,b)=>b.age-a.age);
+
+      const wrap = document.getElementById('listWrap');
+      wrap.innerHTML = '';
+      if(out.length===0){ document.getElementById('empty').style.display='block'; }
+      else{ document.getElementById('empty').style.display='none'; }
+
+      out.forEach(d=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class='thumb'>${d.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+          <div class='meta'>
+            <h3>${d.name} <span class='muted' style='font-weight:600'>• ${d.city}</span></h3>
+            <div class='muted'>Age: ${d.age} • Donation: ${d.type}</div>
+            <div class='tags'>
+              <div class='blood-badge'>${d.blood}</div>
+              <div class='badge'>${d.available ? 'Available' : 'Not Available'}</div>
+              <div class='badge'>${d.medical.split('.')[0]}</div>
+            </div>
+            <div class='muted' style='margin-top:8px'>${d.medical}</div>
+            <div class='actions'>
+              <button class='btn' onclick="viewProfile(${d.id})">View Profile</button>
+              <button class='btn primary' onclick="contactDonor(${d.id})">Contact</button>
+            </div>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      document.getElementById('count').textContent = out.length + ' donors found';
+      document.getElementById('layout').classList.toggle('list-view', listView);
+    }
+
+    function viewProfile(id){
+      const d = donors.find(x=>x.id===id);
+      alert('Profile — '+d.name+'\nAge: '+d.age+'\nBlood: '+d.blood+'\nDetails: '+d.medical);
+    }
+    function contactDonor(id){
+      const d = donors.find(x=>x.id===id);
+      alert('Simulated contact flow for '+d.name+' — integrate real messaging API');
+    }
+
+    function toggleView(){ listView = !listView; render(); }
+
+    function exportCSV(){
+      const rows = ['Name,Age,Blood,City,DonationType,Available,MedicalDetails'];
+      donors.forEach(d=> rows.push(`"${d.name}",${d.age},${d.blood},"${d.city}","${d.type}",${d.available},"${d.medical.replace(/\"/g,'') }"`));
+      const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='donors.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medisphere — Online Pharmacy</title>
+  <link rel="icon" type="image/icon" href="logo.png">
+  <!-- <link rel="stylesheet" href="pharmacy.css"> -->
+   <style>
+    :root{
+  --primary: #1976d2;
+  --secondary: #43a047;
+  --background: #f5f7fa;
+  --text: #222;
+  --accent: #ffb300;
+  --card: #fbfbfb;
+  --bg: var(--background);
+  --muted: #6b6b6b;
+}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--text);background:var(--bg)}
+    .wrap{max-width:1150px;margin:26px auto;padding:18px}
+
+    header{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:8px;background:var(--primary);color:#fff;
+      display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:18px}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    input.search{padding:10px 12px;border-radius:8px;border:1px solid #e6e6e6;width:360px}
+    select,button{padding:9px 12px;border-radius:8px;border:1px solid #e6e6e6;background:#fff}
+
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:18px;margin-top:18px}
+    .sidebar{border:1px solid #eee;padding:14px;border-radius:10px;background:var(--card)}
+    .filter-group{margin-bottom:16px}
+    .filter-group h4{margin-bottom:8px;font-size:13px}
+    .filter-group label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+
+    .results{padding:6px}
+    .summary{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+
+    .card{display:flex;gap:12px;padding:12px;border-radius:10px;border:1px solid #eee;background:#fff}
+    .thumb{width:110px;height:110px;border-radius:8px;background:linear-gradient(180deg,#f8f8f8,#efefef);
+      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#444}
+    .meta{flex:1}
+    .meta h3{margin:0;font-size:15px}
+    .muted{color:var(--muted);font-size:13px}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .badge{padding:6px 8px;border-radius:999px;border:1px solid #eee;font-size:12px;background:#fafafa}
+    .price{font-weight:700;margin-top:6px}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .btn{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#222;border-color:var(--accent)}
+
+    .empty{padding:40px;border:2px dashed #eee;border-radius:10px;text-align:center;color:var(--muted)}
+
+    @media (max-width:900px){.layout{grid-template-columns:1fr}.sidebar{order:2}}
+   </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>Medisphere — Online Pharmacy</h1>
+          <div class="muted">Browse medicines, filter, and order online</div>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="search" class="search" placeholder="Search medicine..." oninput="render()" />
+        <select id="sort" onchange="render()">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="priceAsc">Price: Low → High</option>
+          <option value="priceDesc">Price: High → Low</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="filter-group">
+          <h4>Categories</h4>
+          <label><input type="checkbox" value="Pain Relief" onchange="render()"> Pain Relief</label>
+          <label><input type="checkbox" value="Antibiotics" onchange="render()"> Antibiotics</label>
+          <label><input type="checkbox" value="Supplements" onchange="render()"> Supplements</label>
+          <label><input type="checkbox" value="Diabetes" onchange="render()"> Diabetes</label>
+          <label><input type="checkbox" value="Cardiac" onchange="render()"> Cardiac Care</label>
+        </div>
+        <div class="filter-group">
+          <h4>Availability</h4>
+          <label><input type="checkbox" id="inStock" onchange="render()"> In Stock Only</label>
+        </div>
+      </aside>
+
+      <main>
+        <div class="results">
+          <div class="summary">
+            <div id="count" class="muted">0 medicines found</div>
+            <div class="muted">Sample demo listing</div>
+          </div>
+          <div id="listWrap" class="grid"></div>
+          <div id="empty" class="empty" style="display:none">No medicines found.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const meds = [
+      {id:1,name:'Paracetamol 500mg',category:'Pain Relief',price:25,stock:true,desc:'For fever & mild pain relief'},
+      {id:2,name:'Amoxicillin 250mg',category:'Antibiotics',price:80,stock:true,desc:'Antibiotic used for bacterial infections'},
+      {id:3,name:'Vitamin D3 Tablets',category:'Supplements',price:120,stock:false,desc:'Boosts bone health & immunity'},
+      {id:4,name:'Metformin 500mg',category:'Diabetes',price:60,stock:true,desc:'Controls blood sugar levels'},
+      {id:5,name:'Aspirin 75mg',category:'Cardiac',price:40,stock:true,desc:'Used for heart & blood thinning'},
+      {id:6,name:'Ibuprofen 200mg',category:'Pain Relief',price:35,stock:true,desc:'Reduces inflammation & pain'},
+      {id:7,name:'Zinc Supplements',category:'Supplements',price:90,stock:true,desc:'Supports immunity & recovery'}
+    ];
+
+    function getFilters(){
+      const selected = Array.from(document.querySelectorAll('.sidebar input[type=checkbox]:checked'))
+        .map(cb=>cb.value);
+      const inStock = document.getElementById('inStock').checked;
+      const q = document.getElementById('search').value.toLowerCase();
+      const sort = document.getElementById('sort').value;
+      return {selected,inStock,q,sort};
+    }
+
+    function render(){
+      const {selected,inStock,q,sort} = getFilters();
+      let out = meds.filter(m=>{
+        if(selected.length && !selected.includes(m.category)) return false;
+        if(inStock && !m.stock) return false;
+        if(q && !m.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if(sort==='priceAsc') out.sort((a,b)=>a.price-b.price);
+      if(sort==='priceDesc') out.sort((a,b)=>b.price-a.price);
+
+      const wrap = document.getElementById('listWrap');
+      wrap.innerHTML = '';
+      if(out.length===0){document.getElementById('empty').style.display='block';}
+      else{document.getElementById('empty').style.display='none';}
+
+      out.forEach(m=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="thumb">${m.category}</div>
+          <div class="meta">
+            <h3>${m.name}</h3>
+            <div class="muted">${m.desc}</div>
+            <div class="tags">
+              <div class="badge">${m.category}</div>
+              <div class="badge">${m.stock ? 'In Stock' : 'Out of Stock'}</div>
+            </div>
+            <div class="price">₹${m.price}</div>
+            <div class="actions">
+              <button class="btn">Details</button>
+              <button class="btn primary">Add to Cart</button>
+            </div>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      document.getElementById('count').textContent = out.length + ' medicines found';
+    }
+    render();
+  </script>
+</body>
+</html>
